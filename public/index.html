@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Caderno de Caixa - Entradas e Saídas</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ==================== CABEÇALHO ==================== -->
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            <line x1="8" y1="7" x2="16" y2="7"/>
+            <line x1="8" y1="11" x2="14" y2="11"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Caderno de Caixa</h1>
+          <p class="brand-subtitle">Controle simples de entradas e saídas</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div id="status-conexao" class="status-pill status-ok" title="Conexão com o banco de dados local">
+          <span class="status-dot"></span>
+          <span id="status-conexao-texto">Salvo no computador</span>
+        </div>
+        <div id="relogio-topo" class="clock-text">--:--</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+  <main class="main-container">
+
+    <!-- AVISO DE CONEXÃO / MODO ARQUIVO -->
+    <div id="alerta-conexao" class="alert-banner no-print" style="display: none;" role="alert">
+      <strong>Atenção:</strong> <span id="alerta-conexao-msg">Não foi possível conectar ao banco local.</span>
+    </div>
+
+    <!-- CABEÇALHO EXCLUSIVO PARA IMPRESSÃO (PDF / A4) -->
+    <section class="print-only print-header">
+      <div class="print-header-top">
+        <div>
+          <h1 class="print-store-name">CADERNO DE CAIXA</h1>
+          <p class="print-doc-title">RELATÓRIO DE ENTRADAS E SAÍDAS</p>
+        </div>
+        <div class="print-meta">
+          <p><strong>Emissão:</strong> <span id="print-data-emissao">--/--/---- --:--</span></p>
+          <p><strong>Período:</strong> <span id="print-periodo-texto">Todos os registros</span></p>
+        </div>
+      </div>
+      <div class="print-divider"></div>
+    </section>
+
+    <!-- ==================== 1. RESUMO DO CAIXA ==================== -->
+    <section class="summary-grid" aria-label="Resumo financeiro">
+      <div class="summary-card card-entradas">
+        <div class="summary-label">Entradas</div>
+        <div id="card-total-entradas" class="summary-value text-green">R$ 0,00</div>
+        <div class="summary-sub"><span id="card-qtd-entradas">0</span> anotações</div>
+      </div>
+
+      <div class="summary-card card-saidas">
+        <div class="summary-label">Saídas</div>
+        <div id="card-total-saidas" class="summary-value text-red">R$ 0,00</div>
+        <div class="summary-sub"><span id="card-qtd-saidas">0</span> anotações</div>
+      </div>
+
+      <div id="card-saldo-wrapper" class="summary-card card-saldo saldo-positivo">
+        <div class="summary-label">Saldo em Caixa</div>
+        <div id="card-saldo-liquido" class="summary-value text-blue">R$ 0,00</div>
+        <div id="card-saldo-status-text" class="summary-sub">Saldo positivo</div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ANOTAÇÃO RÁPIDA (CADERNO) ==================== -->
+    <section class="note-card no-print" aria-label="Nova anotação">
+      <form id="form-transacao" autocomplete="off">
+        <input type="hidden" id="input-tipo" name="tipo" value="entrada">
+
+        <!-- Linha Principal: apenas o essencial -->
+        <div class="quick-form-row">
+          <div class="tipo-switch" role="group" aria-label="Tipo de anotação">
+            <button type="button" id="btn-tipo-entrada" class="tipo-btn ativo-entrada" data-tipo="entrada">
+              + Entrada
+            </button>
+            <button type="button" id="btn-tipo-saida" class="tipo-btn" data-tipo="saida">
+              - Saída
+            </button>
+          </div>
+
+          <div class="field-desc">
+            <label for="input-descricao" class="sr-only">Descrição</label>
+            <input
+              type="text"
+              id="input-descricao"
+              name="descricao"
+              class="input-control input-lg"
+              placeholder="O que entrou ou saiu? (Ex: Venda, Almoço, Conta de luz...)"
+              required
+              autofocus
+            >
+          </div>
+
+          <div class="field-valor">
+            <label for="input-valor-total" class="sr-only">Valor em reais</label>
+            <div class="currency-box">
+              <span class="currency-prefix">R$</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="input-valor-total"
+                name="valor_total"
+                class="input-control input-lg input-money"
+                placeholder="0,00"
+                required
+              >
+            </div>
+          </div>
+
+          <div class="field-pagamento">
+            <label for="input-forma-pagamento" class="sr-only">Forma de transferência</label>
+            <select id="input-forma-pagamento" name="forma_pagamento" class="input-control input-lg select-pagamento" aria-label="Forma de transferência">
+              <option value="Pix">Pix</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Cartão">Cartão</option>
+            </select>
+          </div>
+
+          <button type="submit" id="btn-salvar-lancamento" class="btn-submit btn-submit-entrada">
+            Anotar
+          </button>
+        </div>
+
+        <!-- Botão discreto para abrir/fechar detalhes opcionais -->
+        <div class="extra-toggle-row">
+          <button type="button" id="btn-toggle-detalhes" class="btn-link-subtle" aria-expanded="false">
+            + Mais detalhes (data, categoria, quantidade, observação)
+          </button>
+          <span class="form-hint">Dica: aperte <strong>Enter</strong> para anotar rápido</span>
+        </div>
+
+        <!-- Campos Extras (Recolhidos por padrão) -->
+        <div id="painel-detalhes-extras" class="extra-fields-panel" style="display: none;">
+          <div class="extra-grid">
+            <div class="extra-group">
+              <label for="input-data" class="field-label">Data e Hora</label>
+              <input type="datetime-local" id="input-data" name="data" class="input-control">
+            </div>
+
+            <div class="extra-group">
+              <label for="input-categoria" class="field-label">Categoria</label>
+              <input
+                type="text"
+                id="input-categoria"
+                name="categoria"
+                list="lista-categorias"
+                class="input-control"
+                placeholder="Geral"
+              >
+            </div>
+
+            <div class="extra-group">
+              <label for="input-quantidade" class="field-label">Quantidade</label>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="input-quantidade"
+                name="quantidade"
+                class="input-control"
+                value="1"
+              >
+            </div>
+
+            <div class="extra-group">
+              <label for="input-valor-unitario" class="field-label">Valor Unitário (R$)</label>
+              <input
+                type="text"
+                inputmode="decimal"
+                id="input-valor-unitario"
+                name="valor_unitario"
+                class="input-control"
+                placeholder="Opcional"
+              >
+            </div>
+
+            <div class="extra-group extra-span-full">
+              <label for="input-observacoes" class="field-label">Observação</label>
+              <input
+                type="text"
+                id="input-observacoes"
+                name="observacoes"
+                class="input-control"
+                placeholder="Ex: Pago no PIX, Cliente Maria, Nota 123..."
+              >
+            </div>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Sugestões de Categorias (usuário pode escolher ou digitar livremente) -->
+    <datalist id="lista-categorias">
+      <option value="Geral">
+      <option value="Vendas">
+      <option value="Serviços">
+      <option value="Despesa Fixa">
+      <option value="Fornecedor">
+      <option value="Retirada">
+      <option value="Outros">
+    </datalist>
+
+    <!-- ==================== 3. FILTROS E RELATÓRIOS ==================== -->
+    <section class="toolbar-card no-print" aria-label="Filtros e relatórios">
+      <div class="toolbar-main">
+        <div class="period-pills" role="group" aria-label="Período">
+          <button type="button" id="filtro-btn-hoje" class="pill-btn active" data-periodo="hoje">Hoje</button>
+          <button type="button" id="filtro-btn-mes" class="pill-btn" data-periodo="mes">Este Mês</button>
+          <button type="button" id="filtro-btn-todos" class="pill-btn" data-periodo="todos">Todos</button>
+          <button type="button" id="filtro-btn-custom" class="pill-btn" data-periodo="custom">Por Data</button>
+        </div>
+
+        <div class="toolbar-controls">
+          <div class="search-wrap">
+            <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input
+              type="text"
+              id="filtro-busca"
+              class="input-control input-sm search-input"
+              placeholder="Buscar anotação..."
+            >
+          </div>
+
+          <select id="filtro-tipo" class="input-control input-sm select-tipo" aria-label="Filtrar por tipo">
+            <option value="todos">Tudo</option>
+            <option value="entrada">Só Entradas</option>
+            <option value="saida">Só Saídas</option>
+          </select>
+
+          <select id="filtro-pagamento" class="input-control input-sm select-tipo" aria-label="Filtrar por forma de transferência">
+            <option value="todos">Pix / Din. / Cartão</option>
+            <option value="Pix">Só Pix</option>
+            <option value="Dinheiro">Só Dinheiro</option>
+            <option value="Cartão">Só Cartão</option>
+          </select>
+
+          <button type="button" id="btn-imprimir-relatorio" class="btn-tool" title="Imprimir ou Salvar PDF (F9)">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            <span>Imprimir / PDF</span>
+          </button>
+
+          <button type="button" id="btn-exportar-csv" class="btn-tool btn-tool-excel" title="Baixar planilha para Excel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Excel</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Datas personalizadas (aparece ao clicar em "Por Data") -->
+      <div id="painel-datas-custom" class="custom-dates-row" style="display: none;">
+        <div class="date-field-inline">
+          <label for="filtro-data-inicio">De:</label>
+          <input type="date" id="filtro-data-inicio" class="input-control input-sm">
+        </div>
+        <div class="date-field-inline">
+          <label for="filtro-data-fim">Até:</label>
+          <input type="date" id="filtro-data-fim" class="input-control input-sm">
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. FOLHA DO CADERNO (LISTA) ==================== -->
+    <section class="notebook-card" aria-label="Lista de anotações">
+      <div class="notebook-header">
+        <div>
+          <h2 class="notebook-title">Anotações do Caixa</h2>
+          <p id="tabela-contador-info" class="notebook-sub">0 anotações</p>
+        </div>
+        <span id="badge-filtro-ativo" class="period-badge no-print">Hoje</span>
+      </div>
+
+      <div class="table-wrap">
+        <table id="tabela-movimentacoes" class="notebook-table">
+          <thead>
+            <tr>
+              <th style="width: 130px;">Data</th>
+              <th>Anotação</th>
+              <th style="width: 150px; text-align: right;">Valor</th>
+              <th class="no-print" style="width: 92px; text-align: center;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tabela-corpo">
+            <!-- Linhas inseridas via app.js -->
+          </tbody>
+          <tfoot id="tabela-rodape" style="display: none;">
+            <tr class="table-footer-row">
+              <td colspan="2" class="text-right font-bold">Saldo do período:</td>
+              <td id="tfoot-total-valor" class="text-right font-bold">R$ 0,00</td>
+              <td class="no-print"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Estado Vazio -->
+      <div id="empty-state" class="empty-state" style="display: none;">
+        <p class="empty-title">Nenhuma anotação neste período</p>
+        <p class="empty-desc">Use o campo acima para registrar sua primeira entrada ou saída.</p>
+      </div>
+    </section>
+
+    <!-- RODAPÉ DE BACKUP / SEGURANÇA -->
+    <footer class="app-footer no-print">
+      <span class="footer-info">Gravado automaticamente em <strong>caixa_loja.db</strong> (100% offline)</span>
+      <div class="footer-actions">
+        <button type="button" id="btn-fazer-backup" class="btn-footer-link">Fazer Backup</button>
+        <span class="footer-sep">&bull;</span>
+        <button type="button" id="btn-restaurar-backup" class="btn-footer-link">Restaurar Backup</button>
+        <input type="file" id="input-arquivo-backup" accept=".json" style="display: none;">
+      </div>
+    </footer>
+
+    <!-- RODAPÉ EXCLUSIVO PARA IMPRESSÃO -->
+    <section class="print-only print-footer">
+      <div class="print-signature-grid">
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          <p>Responsável pelo Caixa</p>
+        </div>
+        <div class="signature-box">
+          <div class="signature-line"></div>
+          <p>Conferência / Gerência</p>
+        </div>
+      </div>
+      <p class="print-notice">Documento gerado pelo Caderno de Caixa Local.</p>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL DE EDIÇÃO ==================== -->
+  <div id="modal-edicao" class="modal-overlay no-print" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-titulo-texto">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-titulo-texto" class="modal-title">Editar Anotação</h3>
+        <button type="button" id="modal-btn-fechar" class="btn-close" aria-label="Fechar">&times;</button>
+      </div>
+
+      <form id="form-edicao" autocomplete="off">
+        <input type="hidden" id="edit-id">
+        <input type="hidden" id="edit-tipo" value="entrada">
+
+        <div class="modal-body">
+          <div class="tipo-switch tipo-switch-full">
+            <button type="button" id="edit-btn-tipo-entrada" class="tipo-btn" data-tipo="entrada">+ Entrada</button>
+            <button type="button" id="edit-btn-tipo-saida" class="tipo-btn" data-tipo="saida">- Saída</button>
+          </div>
+
+          <div class="modal-field">
+            <label for="edit-descricao" class="field-label">Descrição *</label>
+            <input type="text" id="edit-descricao" class="input-control" required>
+          </div>
+
+          <div class="modal-row-2">
+            <div class="modal-field">
+              <label for="edit-valor-total" class="field-label">Valor Total (R$) *</label>
+              <div class="currency-box">
+                <span class="currency-prefix">R$</span>
+                <input type="text" inputmode="decimal" id="edit-valor-total" class="input-control input-money" required>
+              </div>
+            </div>
+
+            <div class="modal-field">
+              <label for="edit-data" class="field-label">Data e Hora *</label>
+              <input type="datetime-local" id="edit-data" class="input-control" required>
+            </div>
+          </div>
+
+          <div class="modal-row-2">
+            <div class="modal-field">
+              <label for="edit-forma-pagamento" class="field-label">Tipo de Transferência</label>
+              <select id="edit-forma-pagamento" class="input-control">
+                <option value="Pix">Pix</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="Cartão">Cartão</option>
+              </select>
+            </div>
+
+            <div class="modal-field">
+              <label for="edit-categoria" class="field-label">Categoria</label>
+              <input type="text" id="edit-categoria" list="lista-categorias" class="input-control" placeholder="Geral">
+            </div>
+          </div>
+
+          <div class="modal-row-2">
+            <div class="modal-field">
+              <label for="edit-quantidade" class="field-label">Quantidade</label>
+              <input type="text" inputmode="decimal" id="edit-quantidade" class="input-control" value="1">
+            </div>
+
+            <div class="modal-field">
+              <label for="edit-valor-unitario" class="field-label">Unitário (R$)</label>
+              <input type="text" inputmode="decimal" id="edit-valor-unitario" class="input-control">
+            </div>
+          </div>
+
+          <div class="modal-field">
+            <label for="edit-observacoes" class="field-label">Observação</label>
+            <input type="text" id="edit-observacoes" class="input-control" placeholder="Opcional">
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="modal-btn-cancelar" class="btn-secondary">Cancelar</button>
+          <button type="submit" id="btn-salvar-edicao" class="btn-primary">Salvar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST DE CONFIRMAÇÃO ==================== -->
+  <div id="toast-notificacao" class="toast-container no-print" style="display: none;" role="status" aria-live="polite">
+    <div id="toast-conteudo" class="toast-box">
+      <span id="toast-mensagem">Anotação salva!</span>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

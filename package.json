@@ -1,0 +1,25 @@
+{
+  "name": "controle-caixa-loja",
+  "version": "1.0.0",
+  "description": "Sistema de Controle de Caixa e Fluxo Financeiro Local para Loja Física",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test.js",
+    "dev": "node --watch server.js"
+  },
+  "keywords": [
+    "caixa",
+    "fluxo-de-caixa",
+    "financeiro",
+    "sqlite",
+    "offline"
+  ],
+  "author": "Loja Balcão",
+  "license": "MIT",
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

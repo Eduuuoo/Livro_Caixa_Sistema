@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controle de Caixa Simples</title>
+  <style>
+    /* Estilos Modernos, Limpos e 100% Offline */
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --green: #10b981;
+      --green-bg: #ecfdf5;
+      --green-dark: #047857;
+      --red: #ef4444;
+      --red-bg: #fef2f2;
+      --red-dark: #b91c1c;
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-dark: #1d4ed8;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding: 1.5rem 1rem 3rem 1rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Cabeçalho */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .header-title h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .header-title p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .clock-badge {
+      font-size: 0.95rem;
+      font-family: monospace;
+      font-weight: 700;
+      background: #0f172a;
+      color: #fff;
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+    }
+
+    /* 3 Cards de Resumo */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.15rem;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .card-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .card-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-top: 0.25rem;
+    }
+    .card-entradas { border-left: 5px solid var(--green); }
+    .card-entradas .card-value { color: var(--green-dark); }
+    
+    .card-saidas { border-left: 5px solid var(--red); }
+    .card-saidas .card-value { color: var(--red-dark); }
+
+    .card-saldo { border-left: 5px solid var(--blue); }
+    .card-saldo.negativo { border-left-color: var(--red); background: var(--red-bg); }
+    .card-saldo .card-value { color: var(--blue-dark); }
+    .card-saldo.negativo .card-value { color: var(--red-dark); }
+
+    /* Formulário Rápido Minimalista */
+    .form-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .form-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-title span.hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: normal;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: auto 1fr 180px auto;
+      gap: 0.75rem;
+      align-items: stretch;
+    }
+
+    /* Seletor Tipo (+ Entrada / - Saída) */
+    .tipo-group {
+      display: flex;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f1f5f9;
+    }
+    .tipo-btn {
+      padding: 0.65rem 1rem;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.15s;
+    }
+    .tipo-btn.ativo-entrada {
+      background: var(--green);
+      color: #fff;
+    }
+    .tipo-btn.ativo-saida {
+      background: var(--red);
+      color: #fff;
+    }
+
+    .input-field {
+      padding: 0.65rem 0.85rem;
+      font-size: 0.95rem;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      width: 100%;
+    }
+    .input-field:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .input-valor {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .btn-salvar {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 0 1.5rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-salvar:hover {
+      background: var(--blue-dark);
+    }
+
+    /* Filtros Rápidos */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      background: var(--card);
+      padding: 0.75rem 1rem;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+    }
+    .pill-group {
+      display: flex;
+      gap: 0.4rem;
+    }
+    .pill-btn {
+      padding: 0.35rem 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill-btn.ativo {
+      background: var(--blue);
+      color: #fff;
+      border-color: var(--blue);
+    }
+    .actions-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .btn-action {
+      padding: 0.4rem 0.75rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn-action:hover {
+      background: #f1f5f9;
+    }
+
+    /* Tabela de Lançamentos */
+    .table-box {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+    th {
+      background: #f8fafc;
+      padding: 0.65rem 1rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--border);
+    }
+    td {
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover {
+      background: #f8fafc;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .badge-entrada { background: var(--green-bg); color: var(--green-dark); }
+    .badge-saida { background: var(--red-bg); color: var(--red-dark); }
+
+    .val-entrada { color: var(--green-dark); font-weight: 700; }
+    .val-saida { color: var(--red-dark); font-weight: 700; }
+
+    .btn-del {
+      background: none;
+      border: none;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+    }
+    .btn-del:hover {
+      color: var(--red);
+      background: var(--red-bg);
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 2rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* Rodapé com Backup */
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding-top: 0.5rem;
+    }
+    .backup-links {
+      display: flex;
+      gap: 1rem;
+    }
+    .backup-links a {
+      color: var(--blue);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .backup-links a:hover {
+      text-decoration: underline;
+    }
+
+    /* Regras de Impressão A4 Limpa */
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      .form-box, .filter-bar, footer, .clock-badge, .col-del, .btn-del { display: none !important; }
+      .container { max-width: 100% !important; gap: 1rem !important; }
+      .card { border: 1px solid #000 !important; box-shadow: none !important; }
+      table { border: 1px solid #000 !important; font-size: 10pt !important; }
+      th, td { border: 1px solid #ccc !important; padding: 0.4rem !important; }
+      .print-header { display: block !important; margin-bottom: 1rem; text-align: center; }
+    }
+    .print-header { display: none; }
+
+    @media (max-width: 640px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .filter-bar { flex-direction: column; align-items: stretch; }
+      .pill-group { justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <!-- Cabeçalho de Impressão -->
+    <div class="print-header">
+      <h2 style="font-size: 16pt; font-weight: bold;">FECHAMENTO DE CAIXA</h2>
+      <p id="print-subtitulo" style="font-size: 10pt; color: #555;">Relatório Gerencial</p>
+    </div>
+
+    <!-- Cabeçalho Normal -->
+    <header>
+      <div class="header-title">
+        <h1>Controle de Caixa</h1>
+        <p>Operação Local e Simples &bull; Abre direto no navegador</p>
+      </div>
+      <div id="relogio" class="clock-badge">--:--:--</div>
+    </header>
+
+    <!-- 3 Cards de Resumo -->
+    <section class="dashboard">
+      <div class="card card-entradas">
+        <div class="card-label">Total Entradas (Vendas)</div>
+        <div id="card-entradas" class="card-value">R$ 0,00</div>
+      </div>
+      <div class="card card-saidas">
+        <div class="card-label">Total Saídas (Despesas)</div>
+        <div id="card-saidas" class="card-value">R$ 0,00</div>
+      </div>
+      <div id="card-saldo-box" class="card card-saldo">
+        <div class="card-label">Saldo em Caixa</div>
+        <div id="card-saldo" class="card-value">R$ 0,00</div>
+      </div>
+    </section>
+
+    <!-- Formulário Rápido Minimalista -->
+    <section class="form-box">
+      <div class="form-title">
+        <span>Novo Lançamento</span>
+        <span class="hint">Preencha e aperte Enter</span>
+      </div>
+
+      <form id="form-caixa" autocomplete="off">
+        <div class="form-row">
+          
+          <!-- Seletor Tipo -->
+          <div class="tipo-group">
+            <button type="button" id="btn-tipo-entrada" class="tipo-btn ativo-entrada">+ Entrada</button>
+            <button type="button" id="btn-tipo-saida" class="tipo-btn">- Saída</button>
+          </div>
+
+          <!-- Descrição -->
+          <input 
+            type="text" 
+            id="desc-input" 
+            class="input-field" 
+            placeholder="Descrição (ex: Venda de Peça, Conta de Luz...)" 
+            required
+            autofocus
+          >
+
+          <!-- Valor R$ -->
+          <input 
+            type="number" 
+            id="valor-input" 
+            class="input-field input-valor" 
+            placeholder="R$ 0,00" 
+            step="0.01" 
+            min="0.01" 
+            required
+          >
+
+          <!-- Botão Salvar -->
+          <button type="submit" class="btn-salvar">Lançar</button>
+
+        </div>
+      </form>
+    </section>
+
+    <!-- Barra de Filtros Rápidos & Ações -->
+    <section class="filter-bar">
+      <div class="pill-group">
+        <button type="button" class="pill-btn ativo" data-filtro="hoje">Hoje</button>
+        <button type="button" class="pill-btn" data-filtro="mes">Este Mês</button>
+        <button type="button" class="pill-btn" data-filtro="todos">Todos</button>
+      </div>
+
+      <div class="actions-group">
+        <input 
+          type="text" 
+          id="busca-input" 
+          class="input-field" 
+          placeholder="Buscar..." 
+          style="width: 150px; padding: 0.35rem 0.6rem; font-size: 0.85rem;"
+        >
+        <button type="button" id="btn-imprimir" class="btn-action">🖨️ Imprimir</button>
+        <button type="button" id="btn-exportar" class="btn-action">📥 Excel / CSV</button>
+      </div>
+    </section>
+
+    <!-- Tabela de Movimentações -->
+    <section class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 130px;">Data / Hora</th>
+            <th style="width: 90px;">Tipo</th>
+            <th>Descrição</th>
+            <th style="width: 130px; text-align: right;">Valor</th>
+            <th class="col-del" style="width: 50px; text-align: center;">Excluir</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-corpo">
+          <!-- Linhas renderizadas via JavaScript -->
+        </tbody>
+      </table>
+      <div id="msg-vazia" class="empty-msg" style="display: none;">
+        Nenhuma movimentação registrada para o filtro selecionado.
+      </div>
+    </section>
+
+    <!-- Rodapé -->
+    <footer>
+      <span>Dados salvos automaticamente no seu navegador (100% Offline)</span>
+      <div class="backup-links">
+        <a id="link-backup" title="Salva um arquivo com todas as movimentações">Fazer Cópia / Backup</a>
+        <a id="link-restaurar" title="Restaura um arquivo de backup salvo">Restaurar Cópia</a>
+        <input type="file" id="file-restaurar" style="display: none;" accept=".json">
+      </div>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // LÓGICA SIMPLES & OFFLINE (Armazenamento direto no navegador via localStorage)
+    // =========================================================================
+
+    const CHAVE_STORAGE = 'controle_caixa_simples_dados';
+
+    // Formatador de Moeda R$
+    const formatoMoeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    // Estado da Aplicação
+    let tipoSelecionado = 'entrada';
+    let filtroAtual = 'hoje'; // 'hoje' | 'mes' | 'todos'
+    let termoBusca = '';
+
+    // Dados Iniciais (Exemplo caso seja a primeira abertura)
+    function obterDados() {
+      const salvo = localStorage.getItem(CHAVE_STORAGE);
+      if (salvo) {
+        try { return JSON.parse(salvo); } catch(e) {}
+      }
+      
+      // Dados de exemplo amigáveis para a primeira vez
+      const agora = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const hojeIso = `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}T${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
+      
+      const inicial = [
+        { id: 1, tipo: 'entrada', descricao: 'Venda de Peça no Balcão', valor: 85.00, data: hojeIso },
+        { id: 2, tipo: 'entrada', descricao: 'Serviço de Mão de Obra', valor: 120.00, data: hojeIso },
+        { id: 3, tipo: 'saida', descricao: 'Conta de Energia (Luz)', valor: 150.00, data: hojeIso }
+      ];
+      salvarDados(inicial);
+      return inicial;
+    }
+
+    function salvarDados(lista) {
+      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(lista));
+    }
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      iniciarRelogio();
+      configurarFormulario();
+      configurarFiltros();
+      configurarBotoesAcao();
+      renderizarTudo();
+    });
+
+    // Relógio do Balcão
+    function iniciarRelogio() {
+      const el = document.getElementById('relogio');
+      function tick() {
+        el.textContent = new Date().toLocaleTimeString('pt-BR');
+      }
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // Configuração do Formulário
+    function configurarFormulario() {
+      const btnEntrada = document.getElementById('btn-tipo-entrada');
+      const btnSaida = document.getElementById('btn-tipo-saida');
+      const form = document.getElementById('form-caixa');
+      const descInput = document.getElementById('desc-input');
+      const valorInput = document.getElementById('valor-input');
+
+      btnEntrada.addEventListener('click', () => {
+        tipoSelecionado = 'entrada';
+        btnEntrada.classList.add('ativo-entrada');
+        btnSaida.classList.remove('ativo-saida');
+        descInput.focus();
+      });
+
+      btnSaida.addEventListener('click', () => {
+        tipoSelecionado = 'saida';
+        btnSaida.classList.add('ativo-saida');
+        btnEntrada.classList.remove('ativo-entrada');
+        descInput.focus();
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const desc = descInput.value.trim();
+        const valor = parseFloat(valorInput.value);
+
+        if (!desc || isNaN(valor) || valor <= 0) return;
+
+        const agora = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const dataFormatada = `${agora.getFullYear()}-${pad(agora.getMonth() + 1)}-${pad(agora.getDate())}T${pad(agora.getHours())}:${pad(agora.getMinutes())}`;
+
+        const novaTransacao = {
+          id: Date.now(),
+          tipo: tipoSelecionado,
+          descricao: desc,
+          valor: Number(valor.toFixed(2)),
+          data: dataFormatada
+        };
+
+        const lista = obterDados();
+        lista.unshift(novaTransacao); // Adiciona no topo
+        salvarDados(lista);
+
+        // Limpa e foca novamente na descrição
+        descInput.value = '';
+        valorInput.value = '';
+        descInput.focus();
+
+        renderizarTudo();
+      });
+    }
+
+    // Configuração de Filtros
+    function configurarFiltros() {
+      const pills = document.querySelectorAll('.pill-btn');
+      pills.forEach((p) => {
+        p.addEventListener('click', () => {
+          pills.forEach((b) => b.classList.remove('ativo'));
+          p.classList.add('ativo');
+          filtroAtual = p.getAttribute('data-filtro');
+          renderizarTudo();
+        });
+      });
+
+      const busca = document.getElementById('busca-input');
+      busca.addEventListener('input', () => {
+        termoBusca = busca.value.toLowerCase().trim();
+        renderizarTudo();
+      });
+    }
+
+    // Configuração de Ações (Imprimir, Excel, Backup)
+    function configurarBotoesAcao() {
+      // Impressão
+      document.getElementById('btn-imprimir').addEventListener('click', () => {
+        const agora = new Date();
+        document.getElementById('print-subtitulo').textContent = `Emissão: ${agora.toLocaleString('pt-BR')} • Período: ${filtroAtual.toUpperCase()}`;
+        window.print();
+      });
+
+      // Exportação Excel/CSV
+      document.getElementById('btn-exportar').addEventListener('click', () => {
+        const dados = filtrarDados(obterDados());
+        if (dados.length === 0) {
+          alert('Não há dados para exportar no filtro atual.');
+          return;
+        }
+
+        const linhas = ['Data/Hora;Tipo;Descrição;Valor (R$)'];
+        dados.forEach((d) => {
+          const dt = new Date(d.data).toLocaleString('pt-BR');
+          const tipo = d.tipo === 'entrada' ? 'Entrada' : 'Saída';
+          const val = d.valor.toFixed(2).replace('.', ',');
+          linhas.push(`"${dt}";"${tipo}";"${d.descricao.replace(/"/g, '""')}";"${val}"`);
+        });
+
+        const csv = '\uFEFF' + linhas.join('\r\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `caixa_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Fazer Cópia / Backup
+      document.getElementById('link-backup').addEventListener('click', () => {
+        const dados = obterDados();
+        const json = JSON.stringify(dados, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_caixa_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      // Restaurar Cópia
+      const fileInput = document.getElementById('file-restaurar');
+      document.getElementById('link-restaurar').addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          try {
+            const parsed = JSON.parse(event.target.result);
+            if (Array.isArray(parsed)) {
+              salvarDados(parsed);
+              renderizarTudo();
+              alert('Backup restaurado com sucesso!');
+            }
+          } catch(err) {
+            alert('Arquivo de backup inválido.');
+          }
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    // Filtra dados de acordo com Hoje / Mês / Todos e termo de busca
+    function filtrarDados(lista) {
+      const hoje = new Date();
+      const anoHoje = hoje.getFullYear();
+      const mesHoje = hoje.getMonth();
+      const diaHoje = hoje.getDate();
+
+      return lista.filter((item) => {
+        const d = new Date(item.data);
+        const mesmoDia = d.getFullYear() === anoHoje && d.getMonth() === mesHoje && d.getDate() === diaHoje;
+        const mesmoMes = d.getFullYear() === anoHoje && d.getMonth() === mesHoje;
+
+        let passaPeriodo = true;
+        if (filtroAtual === 'hoje') passaPeriodo = mesmoDia;
+        else if (filtroAtual === 'mes') passaPeriodo = mesmoMes;
+
+        let passaBusca = true;
+        if (termoBusca) {
+          passaBusca = item.descricao.toLowerCase().includes(termoBusca);
+        }
+
+        return passaPeriodo && passaBusca;
+      });
+    }
+
+    // Renderização Visual Completa
+    function renderizarTudo() {
+      const listaCompleta = obterDados();
+      const listaFiltrada = filtrarDados(listaCompleta);
+
+      // 1. Calcula Resumo
+      let totalEntradas = 0;
+      let totalSaidas = 0;
+
+      listaFiltrada.forEach((item) => {
+        if (item.tipo === 'entrada') totalEntradas += item.valor;
+        else totalSaidas += item.valor;
+      });
+
+      const saldo = totalEntradas - totalSaidas;
+
+      // 2. Atualiza Cards
+      document.getElementById('card-entradas').textContent = formatoMoeda.format(totalEntradas);
+      document.getElementById('card-saidas').textContent = formatoMoeda.format(totalSaidas);
+      
+      const elSaldo = document.getElementById('card-saldo');
+      const boxSaldo = document.getElementById('card-saldo-box');
+      elSaldo.textContent = formatoMoeda.format(saldo);
+
+      if (saldo < 0) {
+        boxSaldo.classList.add('negativo');
+      } else {
+        boxSaldo.classList.remove('negativo');
+      }
+
+      // 3. Renderiza Tabela
+      const tbody = document.getElementById('tabela-corpo');
+      const msgVazia = document.getElementById('msg-vazia');
+      tbody.innerHTML = '';
+
+      if (listaFiltrada.length === 0) {
+        msgVazia.style.display = 'block';
+        return;
+      }
+
+      msgVazia.style.display = 'none';
+
+      listaFiltrada.forEach((item) => {
+        const tr = document.createElement('tr');
+        const isEntrada = item.tipo === 'entrada';
+        const dataObj = new Date(item.data);
+        const dataTexto = isNaN(dataObj.getTime()) ? item.data : dataObj.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+        tr.innerHTML = `
+          <td><strong>${dataTexto}</strong></td>
+          <td>
+            <span class="badge ${isEntrada ? 'badge-entrada' : 'badge-saida'}">
+              ${isEntrada ? '▲ Entrada' : '▼ Saída'}
+            </span>
+          </td>
+          <td>${escaparHTML(item.descricao)}</td>
+          <td style="text-align: right;" class="${isEntrada ? 'val-entrada' : 'val-saida'}">
+            ${isEntrada ? '+' : '-'} ${formatoMoeda.format(item.valor)}
+          </td>
+          <td class="col-del" style="text-align: center;">
+            <button type="button" class="btn-del" title="Excluir" onclick="excluirItem(${item.id})">&times;</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Exclusão de Item
+    window.excluirItem = function(id) {
+      if (!confirm('Deseja excluir este lançamento?')) return;
+      let lista = obterDados();
+      lista = lista.filter((t) => t.id !== id);
+      salvarDados(lista);
+      renderizarTudo();
+    };
+
+    function escaparHTML(str) {
+      return String(str || '').replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>
+
